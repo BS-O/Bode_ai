@@ -85,8 +85,9 @@ Bode_ai/
 
 | 文件 | 大小 | 说明 |
 |---|---|---|
-| `Bode-35M-Q4_K_M.gguf` | ~__Q4_SIZE__ MB | 推荐，体积最小 |
-| `Bode-35M-Q8_0.gguf` | ~__Q8_SIZE__ MB | 接近 fp16 精度 |
+| `Bode-35M-Q4_K_M.gguf` | 21.7 MB | 推荐，体积最小 |
+| `Bode-35M-Q8_0.gguf` | 36.5 MB | 接近 fp16 精度 |
+| `Bode-35M-f16.gguf` | 68.4 MB | 完整 f16 权重 |
 
 ```bash
 # llama.cpp
