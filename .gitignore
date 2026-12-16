@@ -1,0 +1,16 @@
+# virtualenv / caches
+.venv/
+__pycache__/
+*.pyc
+
+# data & checkpoints (large, not in git)
+data/
+runs/
+*.bin
+*.pt
+*.safetensors
+*.gguf
+
+# work dirs
+.tmp/
+*.log

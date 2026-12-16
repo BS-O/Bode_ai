@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bode — 35M 参数、纯 CPU 从零训练的中文语言模型</title>
+<meta name="description" content="Bode 是由 BS(Blocksoft) 研发的 35.66M 参数语言模型，在普通笔记本 CPU 上从零训练，提供 GGUF 量化版下载。">
+<style>
+  :root {
+    --bg: #0b1020;
+    --panel: #131a2e;
+    --panel-2: #18203a;
+    --text: #e8ecf7;
+    --muted: #9aa6c4;
+    --accent: #5b8cff;
+    --accent-2: #34d399;
+    --border: #24304f;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    background: radial-gradient(1200px 600px at 15% -10%, #1a2a5e 0%, transparent 60%),
+                radial-gradient(900px 500px at 110% 10%, #123a35 0%, transparent 55%),
+                var(--bg);
+    color: var(--text);
+    font-family: "Segoe UI", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+    line-height: 1.65;
+  }
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  .wrap { max-width: 1040px; margin: 0 auto; padding: 0 22px; }
+  header.hero { padding: 76px 0 46px; text-align: center; }
+  .badge {
+    display: inline-block; padding: 4px 12px; border-radius: 999px;
+    border: 1px solid var(--border); background: rgba(91,140,255,.12);
+    color: #bcd0ff; font-size: 13px; letter-spacing: .5px; margin-bottom: 18px;
+  }
+  h1 { font-size: clamp(42px, 7vw, 76px); margin: 0 0 8px; letter-spacing: -1px; }
+  h1 span { background: linear-gradient(90deg, #7aa2ff, #34d399); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .tagline { color: var(--muted); font-size: clamp(16px, 2.4vw, 21px); margin: 0 auto; max-width: 720px; }
+  .hero-actions { margin-top: 30px; display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
+  .btn {
+    display: inline-flex; align-items: center; gap: 8px; padding: 11px 20px;
+    border-radius: 10px; font-weight: 600; font-size: 15px; border: 1px solid var(--border);
+    background: var(--panel); color: var(--text); transition: transform .12s ease, border-color .12s ease;
+  }
+  .btn:hover { text-decoration: none; transform: translateY(-1px); border-color: var(--accent); }
+  .btn.primary { background: linear-gradient(135deg, #4f7dff, #2fbf94); border: none; color: #fff; }
+  .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 14px; margin: 46px 0 10px; }
+  .stat { background: var(--panel); border: 1px solid var(--border); border-radius: 14px; padding: 18px 16px; text-align: center; }
+  .stat .num { font-size: 27px; font-weight: 700; letter-spacing: -.5px; }
+  .stat .num em { font-style: normal; color: var(--accent-2); }
+  .stat .lbl { color: var(--muted); font-size: 13px; margin-top: 2px; }
+  section { padding: 34px 0; }
+  h2 { font-size: 26px; margin: 0 0 16px; letter-spacing: -.3px; }
+  h2::before { content: "# "; color: var(--accent); font-weight: 400; }
+  p.lead { color: var(--muted); margin-top: -6px; }
+  .grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px; }
+  .card { background: var(--panel); border: 1px solid var(--border); border-radius: 14px; padding: 20px; }
+  .card h3 { margin: 0 0 10px; font-size: 17px; }
+  .card p, .card li { color: #c9d3ec; font-size: 14.5px; }
+  ul.clean { margin: 0; padding-left: 18px; }
+  ul.clean li { margin: 5px 0; }
+  table { width: 100%; border-collapse: collapse; font-size: 14.5px; background: var(--panel); border-radius: 12px; overflow: hidden; border: 1px solid var(--border); }
+  th, td { padding: 10px 13px; text-align: left; border-bottom: 1px solid var(--border); vertical-align: top; }
+  th { background: var(--panel-2); color: #cdd8f5; font-weight: 600; }
+  tr:last-child td { border-bottom: none; }
+  td code, p code, li code { background: #0e1529; border: 1px solid var(--border); border-radius: 6px; padding: 1px 6px; font-size: 13px; }
+  pre { background: #0a0f1f; border: 1px solid var(--border); border-radius: 12px; padding: 16px; overflow-x: auto; font-size: 13.5px; line-height: 1.6; }
+  pre code { background: none; border: none; padding: 0; }
+  .chat { display: grid; gap: 10px; }
+  .msg { display: flex; gap: 10px; align-items: flex-start; }
+  .who { flex: 0 0 auto; font-size: 12px; padding: 3px 9px; border-radius: 999px; border: 1px solid var(--border); color: var(--muted); margin-top: 2px; }
+  .msg.user .bubble { background: #1a2444; }
+  .msg.bot .bubble { background: #123028; border-color: #1f5c48; }
+  .bubble { padding: 9px 13px; border-radius: 12px; border: 1px solid var(--border); font-size: 14.5px; }
+  .tag { font-size: 11px; color: var(--accent-2); margin-left: 8px; }
+  .ok { color: var(--accent-2); font-weight: 600; }
+  .no { color: #f87171; font-weight: 600; }
+  footer { border-top: 1px solid var(--border); margin-top: 40px; padding: 26px 0 40px; color: var(--muted); font-size: 13.5px; text-align: center; }
+  .links { display: flex; gap: 18px; justify-content: center; flex-wrap: wrap; margin-bottom: 10px; }
+</style>
+</head>
+<body>
+
+<header class="hero wrap">
+  <div class="badge">BS (Blocksoft) · Trained from scratch · Pure CPU</div>
+  <h1>Bode<span>.</span></h1>
+  <p class="tagline">一个 35.66M 参数、在普通笔记本 CPU 上从零训练的中文小语言模型。<br>三岁、无性别、住在服务器里、只用电。</p>
+  <div class="hero-actions">
+    <a class="btn primary" href="https://github.com/BS-O/Bode_ai/releases">⬇ 下载 GGUF 量化版</a>
+    <a class="btn" href="https://github.com/BS-O/Bode_ai">GitHub 源码</a>
+    <a class="btn" href="https://gitcode.com/blocksoft/Bode_ai">GitCode 镜像</a>
+  </div>
+  <div class="stats">
+    <div class="stat"><div class="num">35.66<em>M</em></div><div class="lbl">参数量（非 embedding 31.47M）</div></div>
+    <div class="stat"><div class="num">41.97<em>M</em></div><div class="lbl">语料 tokens（train 41.55M）</div></div>
+    <div class="stat"><div class="num">8192</div><div class="lbl">ByteLevel BPE 词表</div></div>
+    <div class="stat"><div class="num">1024</div><div class="lbl">上下文长度</div></div>
+    <div class="stat"><div class="num">0<em> GPU</em></div><div class="lbl">i7-6500U 纯 CPU 训练</div></div>
+    <div class="stat"><div class="num">~180</div><div class="lbl">tokens / 秒（训练）</div></div>
+  </div>
+</header>
+
+<main class="wrap">
+
+  <section>
+    <h2>它是什么</h2>
+    <p class="lead">Bode 不是套壳，也不是微调——权重全部从随机初始化开始训练。</p>
+    <div class="grid2">
+      <div class="card">
+        <h3>架构（Llama 同构）</h3>
+        <ul class="clean">
+          <li>RMSNorm + RoPE（θ=10000）+ SwiGLU</li>
+          <li>12 层，8 注意力头，d_model 512，head dim 64</li>
+          <li>SwiGLU FFN 中间维 1024，无偏置、无 GQA</li>
+          <li>输入输出 embedding 权重共享（tied）</li>
+          <li>可直接导出为 HuggingFace Llama 格式与 GGUF</li>
+        </ul>
+      </div>
+      <div class="card">
+        <h3>训练数据</h3>
+        <ul class="clean">
+          <li>TinyStories 中文（98,908 篇）+ 中文维基抽取（51,772 条）</li>
+          <li>用户原始 82MB 语料去重后保留 5,260 条唯一模板</li>
+          <li>内置 99 条 Bode 身份问答（约 3% token）</li>
+          <li>自训 BPE 词表 8192，平均 1.53 字符/token</li>
+          <li>有效 batch 8192 tokens/step，共 5000 步 ≈ 1 epoch</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h2>训练曲线</h2>
+    <table>
+      <thead><tr><th>step</th><th>train loss</th><th>val loss</th><th>说明</th></tr></thead>
+      <tbody>
+        <tr><td>500</td><td>4.92</td><td>4.94</td><td>起步</td></tr>
+        <tr><td>1000</td><td>4.43</td><td>4.26</td><td>开始输出通顺短句</td></tr>
+        <tr><td>1500</td><td>4.22</td><td>3.75</td><td>维基 / 故事风格分化</td></tr>
+        <tr><td>2000</td><td>3.53</td><td>3.63</td><td>稳定下降</td></tr>
+        <tr><td>2500</td><td>3.01</td><td><b>2.97</b></td><td>历史最优 val</td></tr>
+        <tr><td>4507</td><td>—</td><td>2.97</td><td>故事续写通顺（吉他 → 妈妈）</td></tr>
+        <tr><td>5000</td><td>1.53</td><td>3.19</td><td>开始过拟合，停止</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section>
+    <h2>三轮 Bode 强化</h2>
+    <p class="lead">预训练后的模型分不清哪句答案配哪个问题，于是做了三轮低学习率专项微调。</p>
+    <table>
+      <thead><tr><th>轮次</th><th>方法</th><th>结果</th></tr></thead>
+      <tbody>
+        <tr><td>ft1 · 400 步</td><td>2 万条 Bode 问答 + 回放，<b>答案掩码</b>，lr 1e-4</td><td>身份问答基本正确</td></tr>
+        <tr><td>ft2 · 300 步</td><td>补算术与别名问法、加权错题，答案掩码，lr 4e-5</td><td>15 道问答全对，但故事退化到一句</td></tr>
+        <tr><td>ft3 · 300 步</td><td>1.2 万问答 + 2.5 万故事/维基，<b>不掩码</b>，lr 1.5e-5</td><td>问答保留，故事续写恢复</td></tr>
+      </tbody>
+    </table>
+    <p class="lead" style="margin-top:14px">教训：答案掩码只对 <code>答：</code> 行算 loss，回放文档不参与训练——掩码做多了模型会变成只会答一句就 EOS 的问答机。</p>
+  </section>
+
+  <section>
+    <h2>对话示例</h2>
+    <div class="card chat">
+      <div class="msg user"><span class="who">你</span><div class="bubble">你叫什么名字？</div></div>
+      <div class="msg bot"><span class="who">Bode</span><div class="bubble">我叫Bode。<span class="tag">检索</span></div></div>
+      <div class="msg user"><span class="who">你</span><div class="bubble">你是谁？</div></div>
+      <div class="msg bot"><span class="who">Bode</span><div class="bubble">我是Bode，一个由BS(Blocksoft)研发的人工智能助手。<span class="tag">检索</span></div></div>
+      <div class="msg user"><span class="who">你</span><div class="bubble">你会做什么？</div></div>
+      <div class="msg bot"><span class="who">Bode</span><div class="bubble">我会回答问题、聊天、帮你查资料，还能做一些简单的计算。<span class="tag">检索</span></div></div>
+      <div class="msg user"><span class="who">你</span><div class="bubble">1+1等于几？</div></div>
+      <div class="msg bot"><span class="who">Bode</span><div class="bubble">1加1等于2。<span class="tag">检索</span></div></div>
+      <div class="msg user"><span class="who">你</span><div class="bubble">给我讲个故事吧</div></div>
+      <div class="msg bot"><span class="who">Bode</span><div class="bubble">从前，有一个小女孩，名叫莉莉。她喜欢用蜡笔在墙上画画。有一天她正在画一幅画，突然看到墙上有一个闪闪发光的东西……<span class="tag">故事模型</span></div></div>
+      <div class="msg user"><span class="who">你</span><div class="bubble">天空为什么是蓝的？</div></div>
+      <div class="msg bot"><span class="who">Bode</span><div class="bubble">这个我暂时答不上来。你可以问我关于我自己的问题，或者让我讲个故事。<span class="tag">兜底</span></div></div>
+    </div>
+  </section>
+
+  <section>
+    <h2>快速开始</h2>
+    <div class="grid2">
+      <div class="card">
+        <h3>llama.cpp + GGUF</h3>
+<pre><code># 从 Releases 下载 Bode-35M-Q4_K_M.gguf
+llama-cli -m Bode-35M-Q4_K_M.gguf \
+  -p $'问：你叫什么名字？\n答：' \
+  -n 40 --temp 0.3 --top-k 40
+
+# 本地 HTTP 服务
+llama-server -m Bode-35M-Q4_K_M.gguf --port 8080</code></pre>
+      </div>
+      <div class="card">
+        <h3>检索外壳（推荐）</h3>
+<pre><code>git clone https://github.com/BS-O/Bode_ai
+cd Bode_ai
+
+# 纯检索，秒回
+python tools/bode_chat.py --no_model --ask "你会做什么？"
+
+# 完整模式：检索 + 故事模型
+python tools/bode_chat.py</code></pre>
+        <p style="color:var(--muted);font-size:13px">完整模式需要自行训练或放置 PyTorch checkpoint 到 <code>runs/bode_ft3/best.pt</code>。</p>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h2>它能做什么 / 不能做什么</h2>
+    <div class="grid2">
+      <div class="card">
+        <h3 class="ok">✓ 擅长</h3>
+        <ul class="clean">
+          <li>关于 Bode 自己的身份、年龄、人设问答</li>
+          <li>简单算术（问答库覆盖的）</li>
+          <li>TinyStories 风格的中文儿童故事续写</li>
+          <li>不知道就礼貌拒答</li>
+        </ul>
+      </div>
+      <div class="card">
+        <h3 class="no">✗ 不擅长</h3>
+        <ul class="clean">
+          <li>开放域知识问答（「天空为什么是蓝的」）</li>
+          <li>逻辑推理、数学应用题</li>
+          <li>自由多轮闲聊（35M 参数的物理上限）</li>
+          <li>超长上下文（训练长度 1024）</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h2>技术要点</h2>
+    <div class="grid2">
+      <div class="card">
+        <h3>为什么用 CPU</h3>
+        <p>目标机器只有 i7-6500U + 2GB 显存的老 940MX，CUDA 不可用。模型特意压到 35M / d=512 / 12 层，4 线程实测 160–195 tok/s，约 60 小时完成预训练。</p>
+      </div>
+      <div class="card">
+        <h3>GGUF 量化</h3>
+        <p><code>tools/export_hf.py</code> 把权重映射为 LlamaForCausalLM 布局（torch 与 HF logits 最大误差 8.6e-6），再用 llama.cpp 转 GGUF 并量化为 Q8_0 / Q4_K_M，可直接被 llama.cpp 生态加载。</p>
+      </div>
+      <div class="card">
+        <h3>断点续训</h3>
+        <p>训练用 6 小时分段的守护脚本 + <code>--resume</code>，checkpoint 每 500 步存盘；电脑睡眠/重启后从上次存档恢复。</p>
+      </div>
+      <div class="card">
+        <h3>检索外壳</h3>
+        <p>115 条问答库：规范化精确匹配 → 包含/模糊匹配（阈值 0.6）→ 故事模式 → 礼貌拒答。把「记忆型问答」和「续写生成」解耦。</p>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<footer>
+  <div class="links">
+    <a href="https://github.com/BS-O/Bode_ai">GitHub</a>
+    <a href="https://gitcode.com/blocksoft/Bode_ai">GitCode</a>
+    <a href="https://github.com/BS-O/Bode_ai/releases">Releases</a>
+  </div>
+  <div>Bode · 35.66M 参数 · 由 BS (Blocksoft) 研发 · MIT License © 2026</div>
+</footer>
+
+</body>
+</html>
