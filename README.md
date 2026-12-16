@@ -258,10 +258,19 @@ llama-quantize.exe Bode-35M-f16.gguf Bode-35M-Q4_K_M.gguf Q4_K_M
 
 ## 7. 链接
 
-- GitHub: <https://github.com/BS-O/Bode_ai>
-- GitCode（镜像）: <https://gitcode.com/blocksoft/Bode_ai>
-- 介绍页: <https://bs-o.github.io/Bode_ai/>
-- Releases（GGUF）: <https://github.com/BS-O/Bode_ai/releases>
+| | 地址 |
+|---|---|
+| GitHub | <https://github.com/BS-O/Bode_ai> |
+| GitCode（镜像） | <https://gitcode.com/blocksoft/Bode_ai> |
+| 介绍页（GitHub Pages） | <https://bs-o.github.io/Bode_ai/> |
+| GitHub Releases（GGUF） | <https://github.com/BS-O/Bode_ai/releases/tag/v1.0.0> |
+| GitCode Releases（GGUF 镜像） | <https://gitcode.com/blocksoft/Bode_ai/releases/tag/v1.0.0> |
+
+GGUF 直链（GitHub）：
+
+- <https://github.com/BS-O/Bode_ai/releases/download/v1.0.0/Bode-35M-Q4_K_M.gguf>
+- <https://github.com/BS-O/Bode_ai/releases/download/v1.0.0/Bode-35M-Q8_0.gguf>
+- <https://github.com/BS-O/Bode_ai/releases/download/v1.0.0/Bode-35M-f16.gguf>
 
 ## 8. License
 
