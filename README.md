@@ -66,6 +66,10 @@ Bode_ai/
 │   ├── quick_test.py     # 固定 17 题批量评测（支持贪心解码）
 │   ├── export_hf.py      # 导出 HuggingFace Llama 格式权重 + tokenizer
 │   └── check_env.py      # 环境自检
+├── portable/
+│   ├── bode.ps1         # 便携版对话脚本（PowerShell：检索 + 模型 + 故事）
+│   ├── bode.bat         # 双击启动（Windows）
+│   └── README.txt       # 便携包说明
 ├── docs/
 │   ├── index.html        # GitHub Pages 介绍页
 │   └── finetune_notes.md # 强化阶段记录与检索外壳说明
@@ -88,6 +92,21 @@ Bode_ai/
 | `Bode-35M-Q4_K_M.gguf` | 21.7 MB | 推荐，体积最小 |
 | `Bode-35M-Q8_0.gguf` | 36.5 MB | 接近 fp16 精度 |
 | `Bode-35M-f16.gguf` | 68.4 MB | 完整 f16 权重 |
+
+#### 便携版（Windows x64，解压即用）
+
+不想装 Python / 不想敲参数？下载 Release 里的 **`Bode-35M-portable-win-x64.zip`**（30.7 MB），解压后双击 `bode.bat`：
+
+- 自带 `llama-completion.exe`、运行库、`Bode-35M-Q4_K_M.gguf`、115 条问答库、启动脚本
+- 纯 CPU、不联网、不需要 Python / PyTorch
+- 问答库命中的问题秒回（如 `你叫什么名字？`）；`给我讲个故事吧` / `从前……` 续写故事；其余问题交给模型自由回答（35M 知识有限）
+- 脚本源码在仓库 `portable/`（`bode.ps1`、`bode.bat`、`README.txt`），问答库由 `tools/bode_chat.py` 同一份数据生成
+
+```powershell
+# 解压后也可以命令行单次提问
+.\bode.bat "你叫什么名字？"
+powershell -ExecutionPolicy Bypass -File bode.ps1 -Ask "天空为什么是蓝的？"
+```
 
 ```bash
 # 纯续写（必须用 -no-cnv，否则 llama-cli 可能套用对话模板）
