@@ -90,14 +90,17 @@ Bode_ai/
 | `Bode-35M-f16.gguf` | 68.4 MB | 完整 f16 权重 |
 
 ```bash
-# llama.cpp
-llama-cli -m Bode-35M-Q4_K_M.gguf -p "问：你叫什么名字？\n答：" -n 40 --temp 0.3 --top-k 40
+# 纯续写（必须用 -no-cnv，否则 llama-cli 可能套用对话模板）
+llama-cli -m Bode-35M-Q4_K_M.gguf -no-cnv -p $'问：你叫什么名字？\n答：' -n 40 --temp 0.3 --top-k 40
 
-# 或启动本地 HTTP 服务
+# 或用 llama-completion 读取 UTF-8 prompt 文件（最稳）
+llama-completion -m Bode-35M-Q4_K_M.gguf -f prompt.txt -n 40 --temp 0.3 --top-k 40
+
+# 本地 HTTP 服务：请求 /completion，不要用 /v1/chat/completions
 llama-server -m Bode-35M-Q4_K_M.gguf --port 8080
 ```
 
-> 注意：模型只在 1024 上下文内训练，且 `-p` 里的 `\n` 需实际换行（bash 中可用 `$'问：你叫什么名字？\n答：'`）。
+> 输出乱码 / 伪英文 / 数字串？见 [第 7 节 FAQ](#7-常见问题为什么输出是乱码--伪英文--数字串)。
 
 ### 3.2 检索外壳（推荐用法）
 
@@ -256,7 +259,49 @@ llama-quantize.exe Bode-35M-f16.gguf Bode-35M-Q4_K_M.gguf Q4_K_M
 
 ---
 
-## 7. 链接
+## 7. 常见问题：为什么输出是乱码 / 伪英文 / 数字串？
+
+Bode 只有 35M 参数，是**纯续写模型**，不是聊天模型。它只有两种可靠的输入形态：
+
+1. 问答：`问：<问题>\n答：`
+2. 故事：以 `从前，` 开头，或直接输入故事开头
+
+常见踩坑：
+
+| 现象 | 原因 | 解决 |
+|---|---|---|
+| 输出伪英文、数字串、乱码 | 用了 **ChatML / Llama 聊天模板**（`<\|im_start\|>`、`[INST]` 等），模型从没见过这些 token | 不要用 chat 接口 / GUI 的对话模式，只用 **raw completion** |
+| 输出和问题无关 | prompt 没带 `问：…\n答：` 格式 | 按训练格式拼 prompt |
+| 复读、越来越乱 | 温度太高 | `--temp 0.3 --top-k 40`，不要超过 0.8 |
+| 中文变乱码 | 控制台/参数编码不是 UTF-8 | 把 prompt 写入 UTF-8 文件，用 `-f prompt.txt` |
+
+**不要用**（会自动套聊天模板）：
+
+- `llama-server` 的 `/v1/chat/completions`
+- LM Studio / Ollama / Open WebUI 等的「对话」模式
+
+**要用**（原样喂 prompt）：
+
+```powershell
+# 最稳：prompt 写进 UTF-8 文件，避免命令行编码问题
+[IO.File]::WriteAllText("$PWD\prompt.txt", "问：你叫什么名字？`n答：", [Text.UTF8Encoding]::new($false))
+
+llama-completion.exe -m Bode-35M-f16.gguf -f prompt.txt -n 40 --temp 0.3 --top-k 40 --no-display-prompt
+# 输出：我叫Bode。
+
+llama-cli.exe -m Bode-35M-f16.gguf -no-cnv -p "问：你叫什么名字？`n答：" -n 40 --temp 0.3 --top-k 40
+```
+
+```powershell
+# 如果要用 HTTP，必须用 /completion 而不是 /v1/chat/completions
+llama-server.exe -m Bode-35M-Q4_K_M.gguf --port 8080
+curl.exe -X POST http://127.0.0.1:8080/completion -H "Content-Type: application/json" `
+  -d '{\"prompt\":\"问：你叫什么名字？\\n答：\",\"n_predict\":40,\"temperature\":0.3,\"top_k\":40}'
+```
+
+> 想要「能正常聊天」的体验，请用 `tools/bode_chat.py` 的检索外壳，或走 Qwen2.5-0.5B LoRA 路线——35M 从零模型做不到开放对话。
+
+## 8. 链接
 
 | | 地址 |
 |---|---|
@@ -272,6 +317,6 @@ GGUF 直链（GitHub）：
 - <https://github.com/BS-O/Bode_ai/releases/download/v1.0.0/Bode-35M-Q8_0.gguf>
 - <https://github.com/BS-O/Bode_ai/releases/download/v1.0.0/Bode-35M-f16.gguf>
 
-## 8. License
+## 9. License
 
 MIT © 2026 BS (Blocksoft)

@@ -253,6 +253,27 @@ python tools/bode_chat.py</code></pre>
     </div>
   </section>
 
+  <section>
+    <h2>常见问题</h2>
+    <div class="grid2">
+      <div class="card">
+        <h3 class="no">✗ 输出乱码 / 伪英文 / 数字串？</h3>
+        <p>这是「聊天模板」导致的：ChatML、<code>[INST]</code> 之类的特殊 token 模型训练时从没见过。Bode 是纯续写模型，请只用原样 prompt，不要走 <code>/v1/chat/completions</code> 或 LM Studio / Ollama 的对话模式。</p>
+      </div>
+      <div class="card">
+        <h3 class="ok">✓ 正确调用</h3>
+<pre><code>llama-cli -m Bode-35M-Q4_K_M.gguf -no-cnv \
+  -p $'问：你叫什么名字？\n答：' \
+  -n 40 --temp 0.3 --top-k 40
+
+# 最稳：prompt 写入 UTF-8 文件
+llama-completion -m Bode-35M-Q4_K_M.gguf \
+  -f prompt.txt -n 40 --temp 0.3 --top-k 40</code></pre>
+        <p style="color:var(--muted);font-size:13px">输出：<code>我叫Bode。</code>　故事：prompt 以 <code>从前，</code> 开头。</p>
+      </div>
+    </div>
+  </section>
+
 </main>
 
 <footer>
