@@ -2,13 +2,15 @@
 
 Exact (normalized) match against the Q&A library -> return the standard
 answer. Near match (typo / rephrasing) -> also answer from the library.
-Everything else -> fall back to the model, which is only good at
-continuation-style text (stories, short chat).
+Everything else -> the model answers freely. 35M params means open-domain
+answers are often wrong/nonsensical; pass --strict to refuse instead.
+Story requests ("故事") and "从前..." are continued as stories.
 
-    python tools\\bode_chat.py --ckpt runs\\bode_ft2\\best.pt \\
-        --tokenizer data\\bode_ft2_bin\\tokenizer.json
+    python tools\\bode_chat.py
+    python tools\\bode_chat.py --ask "天空为什么是蓝的？"
+    python tools\\bode_chat.py --strict
 
-Commands inside the loop: quit | /model on | /model off | /help
+Commands inside the loop: quit | /model on | /model off | /debug | /help
 """
 import argparse
 import difflib
@@ -94,8 +96,8 @@ def main():
     ap.add_argument("--temperature", type=float, default=0.4)
     ap.add_argument("--top_k", type=int, default=40)
     ap.add_argument("--no_model", action="store_true", help="retrieval only")
-    ap.add_argument("--model_chat", action="store_true",
-                    help="also let the model answer open-domain questions (noisy)")
+    ap.add_argument("--strict", action="store_true",
+                    help="old behavior: refuse open-domain questions instead of letting the model answer")
     ap.add_argument("--ask", help="answer one question and exit")
     ap.add_argument("--debug", action="store_true", help="show which question matched")
     args = ap.parse_args()
@@ -129,7 +131,7 @@ def main():
         wants_story = "故事" in key or key.startswith("从前")
         if model is None:
             return "这个问题超出了我的知识库。", "无"
-        if not wants_story and not args.model_chat:
+        if not wants_story and args.strict:
             return ("这个我暂时答不上来。你可以问我关于我自己的问题，"
                     "或者让我讲个故事。"), "兜底"
         import torch
@@ -145,6 +147,8 @@ def main():
             source = "故事"
         else:
             prompt = question if question.startswith("问：") else f"问：{question}"
+            if not prompt.endswith("答："):
+                prompt += "\n答："
             source = "模型"
         ids = tok.encode(prompt).ids
         if not ids:
@@ -157,14 +161,6 @@ def main():
         if source == "故事":
             body = prompt + body
         body = body.lstrip("！!。.，,；;：:、~ ")
-        if source == "模型":
-            # A 35M model has no real open-domain knowledge; when it starts
-            # reciting wiki prose or produces a stub, admit it instead.
-            bad = ("市镇", "参考文献", "参见", "人口", "面积", "答：", "问：", "答",
-                   "函数", "变量", "参数", "循环", "列表", "条件", "代码", "算法",
-                   "GPU", "人工智能", "训练", "模型", "维基", "百科", "山谷村")
-            if len(body) < 8 or any(m in body for m in bad):
-                return "这个我暂时答不上来，换个问题问我吧。", "模型"
         return (body or "……"), source
 
     if args.ask:
